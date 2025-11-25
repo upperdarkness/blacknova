@@ -1,0 +1,72 @@
+version: "3.9"
+
+services:
+  app:
+    image: bitnami/laravel:10
+    container_name: blacknova_app
+    restart: unless-stopped
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: blacknova
+      DB_USERNAME: blacknova
+      DB_PASSWORD: secret
+      QUEUE_CONNECTION: redis
+      CACHE_DRIVER: redis
+      SESSION_DRIVER: redis
+      GAME_TICK_SECONDS: 300
+    volumes:
+      - ./:/app
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "8000:8000"
+    command: >
+      bash -lc "composer install && php artisan key:generate --force && php artisan serve --host=0.0.0.0 --port=8000"
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: blacknova_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: blacknova
+      POSTGRES_USER: blacknova
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    container_name: blacknova_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: blacknova_mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.11
+    container_name: blacknova_meilisearch
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+    ports:
+      - "7700:7700"
+    volumes:
+      - meili-data:/meili_data
+
+volumes:
+  postgres-data:
+  meili-data:
+
